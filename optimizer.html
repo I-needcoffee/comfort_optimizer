@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solar Comfort Optimizer</title>
+  <meta name="description" content="An interactive 3D tool that optimizes pergola louvers to maximize outdoor comfort.">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/optimizer.css">
+</head>
+<body class="optimizer-app">
+
+  <div id="optimizer-screen" class="screen">
+    <div class="optimizer-grid">
+      <div id="canvas-container"></div>
+
+      <div class="mobile-panel-container">
+        <div class="optimizer-left-stack">
+        <div id="optimizer-dock" class="floating-panel optimizer-dock">
+          <div class="dock-row dock-row-primary">
+            <button id="back-to-analysis-btn" class="dock-btn dock-map-btn" type="button" title="Back to solid-shade analysis">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <span>Analysis</span>
+            </button>
+            <button id="back-to-map-btn" class="dock-btn dock-map-btn" type="button" title="Back to map">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span>Map</span>
+            </button>
+            <button id="settings-btn" class="dock-btn dock-settings-btn" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-expanded="false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+            <div class="dock-location">
+              <div id="location-title" class="dock-location-title">Location</div>
+              <div id="location-sub" class="dock-location-sub">WMO -- | Lat: -- Lng: --</div>
+            </div>
+            <button id="calc-utci-btn" class="dock-calc-btn is-stale" type="button" title="Run full UTCI analysis on sensor grid">Calculate UTCI</button>
+            <button id="calc-shade-impact-btn" class="dock-calc-btn dock-impact-btn is-stale" type="button" title="Score solid shade locations on perimeter + grid">Shade impact</button>
+            <div class="dock-comfort-pill" title="UTCI comfort — average of all analysis sensors during occupied hours">
+              <span id="comfort-score" class="dock-comfort-val">--%</span>
+            </div>
+          </div>
+
+          <div class="dock-row dock-surfaces">
+            <span class="dock-surfaces-label">Surfaces</span>
+            <button type="button" class="surface-chip is-on" data-surface="roof" aria-pressed="true">Roof</button>
+            <button type="button" class="surface-chip is-on" data-surface="west" aria-pressed="true">West</button>
+            <button type="button" class="surface-chip" data-surface="east" aria-pressed="false">East</button>
+            <button type="button" class="surface-chip" data-surface="north" aria-pressed="false">North</button>
+            <button type="button" class="surface-chip" data-surface="south" aria-pressed="false">South</button>
+            <button type="button" class="surface-chip surface-chip-footprint" data-surface="footprint" title="Footprint, roof height, and analysis grid">Site</button>
+            <button id="optimize-btn" class="dock-optimize-btn" type="button" title="Optimize comfort settings">Optimize</button>
+          </div>
+
+          <div class="dock-row dock-timeline">
+            <button id="play-btn" class="dock-play-btn" type="button" title="Play sun path">
+              <svg id="play-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <svg id="pause-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+            </button>
+            <select id="month-selector" class="dock-select minimal-select" aria-label="Month">
+              <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option><option value="4">Apr</option>
+              <option value="5">May</option><option value="6" selected>Jun</option><option value="7">Jul</option><option value="8">Aug</option>
+              <option value="9">Sep</option><option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+            </select>
+            <select id="day-selector" class="dock-select minimal-select" aria-label="Day"></select>
+            <input type="range" id="timeline-hour" class="dock-timeline-range" min="0" max="23.9" step="0.1" value="12" aria-label="Time of day">
+            <span id="timeline-time-val" class="dock-time-val">12:00</span>
+          </div>
+
+          <details class="dock-live-details">
+            <summary>Live weather &amp; optimization</summary>
+            <p id="comfort-label" class="comfort-status status-stale dock-comfort-label">Click Calculate UTCI to run sensor analysis</p>
+            <div class="stat-row"><span class="stat-label">Hot sun blocked</span><span id="blocked-sun-kpi" class="stat-value">--%</span></div>
+            <div class="stat-row"><span class="stat-label">Cold sun admitted</span><span id="admitted-sun-kpi" class="stat-value">--%</span></div>
+            <div class="sunpath-info sunpath-info-compact">
+              <div><strong>Sun elev:</strong> <span id="sun-el-val">--°</span></div>
+              <div><strong>Sun az:</strong> <span id="sun-az-val">--°</span></div>
+              <div><strong>Air:</strong> <span id="weather-temp-val">--</span></div>
+              <div><strong>UTCI:</strong> <span id="weather-utci-val">--</span></div>
+              <div><strong>Solar:</strong> <span id="weather-rad-val">--</span></div>
+              <div><strong>Wind:</strong> <span id="weather-wind-val">--</span></div>
+            </div>
+          </details>
+        </div>
+
+        <div id="surface-editor" class="optimizer-popup surface-editor" hidden>
+          <div class="popup-header">
+            <h3 id="surface-editor-title" class="popup-title">Surface</h3>
+            <button type="button" class="popup-close" id="surface-editor-close" aria-label="Close">&times;</button>
+          </div>
+          <label class="popup-enable-row">
+            <input type="checkbox" id="popup-surface-enabled" checked>
+            <span>Shading active</span>
+          </label>
+          <div id="popup-surface-fields" class="popup-fields">
+            <div class="popup-control">
+              <div class="popup-label-row">
+                <span class="popup-label">Spacing</span>
+                <label class="popup-fixed"><input type="checkbox" id="popup-spacing-fixed"><span>Fixed</span></label>
+              </div>
+              <div class="slider-with-value">
+                <input type="range" id="popup-spacing" min="0.12" max="1.5" step="0.01" value="0.27">
+                <output class="slider-value-badge" id="popup-spacing-val">--</output>
+              </div>
+            </div>
+            <div class="popup-control">
+              <div class="popup-label-row">
+                <span class="popup-label">Blade width</span>
+                <label class="popup-fixed"><input type="checkbox" id="popup-width-fixed"><span>Fixed</span></label>
+              </div>
+              <div class="slider-with-value">
+                <input type="range" id="popup-width" min="0.08" max="0.30" step="0.01" value="0.18">
+                <output class="slider-value-badge" id="popup-width-val">--</output>
+              </div>
+            </div>
+            <div class="popup-control">
+              <div class="popup-label-row">
+                <span class="popup-label">Rotation</span>
+                <label class="popup-fixed"><input type="checkbox" id="popup-rotation-fixed"><span>Fixed</span></label>
+              </div>
+              <div class="slider-with-value">
+                <input type="range" id="popup-rotation" min="-90" max="90" step="1" value="0">
+                <output class="slider-value-badge slider-value-badge-deg" id="popup-rotation-val">0°</output>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="footprint-editor" class="optimizer-popup footprint-editor" hidden>
+          <div class="popup-header">
+            <h3 class="popup-title">Site &amp; analysis</h3>
+            <button type="button" class="popup-close" id="footprint-editor-close" aria-label="Close">&times;</button>
+          </div>
+          <p class="popup-hint">Heatmap colors: blue (cold UTCI) → green (comfort) → orange (hot). Run <strong>Calculate UTCI</strong> in the dock after edits.</p>
+          <div class="popup-view-toggles">
+            <span class="popup-view-label">Display</span>
+            <button type="button" class="view-chip is-on" id="toggle-analysis-plane" aria-pressed="true">Analysis plane</button>
+            <button type="button" class="view-chip is-on" id="toggle-sensor-labels" aria-pressed="true">Sensor values</button>
+            <button type="button" class="view-chip" id="toggle-shade-impact" aria-pressed="false">Shade impact map</button>
+          </div>
+          <p class="popup-hint popup-hint-impact">Shade impact scores each grid/perimeter slot for adding a <strong>solid</strong> panel (full sun + wind block). Run <strong>Shade impact</strong> in the dock, then toggle the map.</p>
+          <div class="popup-fields">
+            <div class="popup-control">
+              <div class="popup-label-row"><span class="popup-label">Width (E–W)</span></div>
+              <div class="slider-with-value">
+                <input type="range" id="pergola-width" min="2.5" max="6.0" step="0.1" value="4.0">
+                <output class="slider-value-badge" id="pergola-width-val">--</output>
+              </div>
+            </div>
+            <div class="popup-control">
+              <div class="popup-label-row"><span class="popup-label">Depth (N–S)</span></div>
+              <div class="slider-with-value">
+                <input type="range" id="pergola-depth" min="2.5" max="6.0" step="0.1" value="4.0">
+                <output class="slider-value-badge" id="pergola-depth-val">--</output>
+              </div>
+            </div>
+            <div class="popup-control">
+              <div class="popup-label-row"><span class="popup-label">Roof height</span></div>
+              <div class="slider-with-value">
+                <input type="range" id="pergola-height" min="2.0" max="4.0" step="0.05" value="2.6">
+                <output class="slider-value-badge" id="pergola-height-val">--</output>
+              </div>
+            </div>
+            <div class="popup-control">
+              <div class="popup-label-row"><span class="popup-label">Analysis plane (above deck)</span></div>
+              <div class="slider-with-value">
+                <input type="range" id="analysis-plane-height" min="0.3" max="2.5" step="0.05" value="0.9">
+                <output class="slider-value-badge" id="analysis-plane-height-val">--</output>
+              </div>
+            </div>
+            <div class="popup-control">
+              <div class="popup-label-row"><span class="popup-label">Grid density</span><span id="analysis-grid-density-val" class="popup-grid-val">5×5</span></div>
+              <input type="range" id="analysis-grid-density" min="3" max="15" step="1" value="5">
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div id="charts-panel" class="floating-panel stats-panel stats-panel-charts hide-scrollbar">
+          <div id="comfort-charts-root" class="comfort-charts-root"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="loader" class="loading-overlay" style="display: none;">
+    <div class="spinner"></div>
+    <div id="loader-text" class="loading-text">Loading…</div>
+    <div class="loader-progress-wrap" aria-hidden="true">
+      <div id="loader-progress-bar" class="loader-progress-bar" style="width: 0%"></div>
+    </div>
+    <p id="loader-detail" class="loader-detail"></p>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/", "./utci.js": "/utci.js" } }
+  </script>
+
+  <script src="https://unpkg.com/suncalc@1.9.0/suncalc.js"></script>
+  <script type="module" src="/src/optimizer-main.tsx"></script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

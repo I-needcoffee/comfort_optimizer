@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+@keyframes discover-pulse-ring {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(249, 115, 22, 0.4),
+      0 0 8px 0 rgba(249, 115, 22, 0.15);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(249, 115, 22, 0.55),
+      0 0 16px 4px rgba(249, 115, 22, 0.32);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+  }
+
+  /** D3 chart text uses SVG defaults unless inherited — match the UI sans stack. */
+  svg {
+    font-family: inherit;
+  }
+
+  /** Closed control rounding; popup list rounding is controlled by the OS for native selects. */
+  select {
+    border-radius: 0.375rem;
+    border-width: 1px;
+    border-style: solid;
+    border-color: transparent;
+  }
+}
+
+@layer utilities {
+  /**
+   * Outer shell: padding + negative margin reserves space so the ring is not clipped.
+   * Pulse draws on ::after so the inner button keeps its own shadow/border.
+   */
+  /** Reserves space so control box-shadows are not clipped by overflow parents. */
+  .control-bleed-sm {
+    --control-bleed: 6px;
+    padding: var(--control-bleed);
+    margin: calc(-1 * var(--control-bleed));
+  }
+
+  .discover-pulse-wrap {
+    --discover-pulse-inset: 6px;
+    position: relative;
+    padding: var(--discover-pulse-inset);
+    margin: calc(-1 * var(--discover-pulse-inset));
+    z-index: 15;
+  }
+
+  .discover-pulse-wrap::after {
+    content: '';
+    position: absolute;
+    inset: var(--discover-pulse-inset);
+    border-radius: inherit;
+    pointer-events: none;
+    animation: discover-pulse-ring 2.8s ease-in-out 5 forwards;
+  }
+
+  /** @deprecated — use DiscoverPulseShell / .discover-pulse-wrap */
+  .discover-pulse-glow {
+    --discover-pulse-inset: 6px;
+    padding: var(--discover-pulse-inset);
+    margin: calc(-1 * var(--discover-pulse-inset));
+    position: relative;
+    z-index: 2;
+  }
+
+  .discover-pulse-glow::after {
+    content: '';
+    position: absolute;
+    inset: var(--discover-pulse-inset);
+    border-radius: inherit;
+    pointer-events: none;
+    animation: discover-pulse-ring 2.8s ease-in-out infinite;
+  }
+
+  .hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  
+  /* Hard-edge drop shadows (light: soft neutral rim; see .dark for theme — use html.dark from App) */
+  .shadow-hard-sm {
+    box-shadow:
+      0 0 0 1px rgba(226, 232, 240, 0.86),
+      0 0 10px 2px rgba(226, 232, 240, 0.34);
+  }
+  .shadow-hard-md {
+    box-shadow:
+      0 0 0 1px rgba(226, 232, 240, 0.88),
+      0 0 11px 2px rgba(226, 232, 240, 0.36);
+  }
+  .shadow-hard-lg {
+    box-shadow:
+      0 0 0 1px rgba(226, 232, 240, 0.9),
+      0 0 12px 3px rgba(226, 232, 240, 0.38);
+  }
+  .shadow-hard-xl {
+    box-shadow:
+      0 0 0 1px rgba(226, 232, 240, 0.92),
+      0 0 13px 3px rgba(226, 232, 240, 0.4);
+  }
+
+  /* Dark: neutral edge + subtle depth only (no colored glow) */
+  .dark .shadow-hard-sm {
+    box-shadow:
+      0 0 0 1px rgba(55, 65, 81, 0.85),
+      0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+  .dark .shadow-hard-md {
+    box-shadow:
+      0 0 0 1px rgba(55, 65, 81, 0.88),
+      0 2px 4px rgba(0, 0, 0, 0.42);
+  }
+  .dark .shadow-hard-lg {
+    box-shadow:
+      0 0 0 1px rgba(55, 65, 81, 0.9),
+      0 3px 6px rgba(0, 0, 0, 0.44);
+  }
+  .dark .shadow-hard-xl {
+    box-shadow:
+      0 0 0 1px rgba(55, 65, 81, 0.92),
+      0 4px 8px rgba(0, 0, 0, 0.46);
+  }
+}
+
+/* ===== UI Refinement: Grid Alignment ===== */
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+.hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Ensure chart cards in the same row have equal heights */
+.react-grid-layout > div {
+  contain: layout style;
+}
+
+/* Prevent comparison ScaledWrappers from causing resize cascades */
+.comparison-grid > div {
+  contain: layout;
+}
+
+/* Comparison mode chart scaling - no ResizeObserver, pure CSS */
+.comparison-chart-wrap {
+  width: 100%;
+  position: relative;
+}
+
+/* ===== Comparison Grid Card Styles ===== */
+/* Make buttons and text smaller in narrow comparison columns */
+.comparison-chart-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+/* In comparison mode, reduce header padding and font sizes for compact layout */
+.comparison-chart-wrap .p-3 {
+  padding: 0.5rem;
+}
+
+/* Aggregation button group: make buttons smaller in comparison  */
+.comparison-chart-wrap button {
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+}
+
+/* Aggregation pills container - prevent wrap, use compact spacing */
+.comparison-chart-wrap .gap-2 {
+  gap: 0.25rem;
+}
+
+/* Title text in comparison cards */
+.comparison-chart-wrap h3 {
+  font-size: 11px !important;
+}
+
+/* Variable selector in comparison cards */
+.comparison-chart-wrap select {
+  font-size: 10px !important;
+  max-width: 80px !important;
+}
+
+/* Legend in comparison cards */
+.comparison-chart-wrap .flex-shrink-0 {
+  margin-top: 4px;
+}
+
+/* Ensure SVG containers adapt to available width */
+.comparison-chart-wrap svg {
+  width: 100%;
+  height: auto;
+}
+
+/* Ensure consistent column heights in comparison grid */
+.comparison-grid {
+  align-items: stretch;
+}
+
+.comparison-grid > div > div {
+  flex: 1;
+}

@@ -1,0 +1,45 @@
+---
+description: Analysis screen 3-column layout — do not regress to overlay/stack mobile patterns
+globs:
+  - src/screens/CubeAnalysisApp.tsx
+  - src/AnalysisSidePanel.tsx
+  - src/lib/analysisLayout.ts
+  - src/hooks/useAnalysisPanelSplitHeights.ts
+  - public/optimizer.css
+alwaysApply: false
+---
+
+# Analysis screen layout (canonical)
+
+The solid-shade **analysis** screen uses a **3-column CSS grid**, not the design-mode overlay (`mobile-panel-container` + canvas padding).
+
+## DOM structure
+
+```
+.analysis-layout-grid (grid: wind | dome | sun)
+  aside.analysis-column-wind
+    .optimizer-left-stack
+      #optimizer-dock (shrink-0)
+      #analysis-wind-panel (flex-1)
+  #canvas-container.analysis-column-dome
+    .analysis-mode-pill (absolute, top center)
+    .analysis-dome-canvas (flex-1)
+  aside.analysis-column-charts
+    #charts-panel (flex-1, full column height)
+```
+
+## Rules
+
+- **Do not** put analysis panels in `mobile-panel-container` or use `--analysis-canvas-pad-left/right` to squeeze the dome.
+- **Do not** reintroduce `analysis-layout-stack` vertical stacking for analysis.
+- Panel widths come from `measureAnalysisLayout()` in `src/lib/analysisLayout.ts` (CSS vars `--wind-panel-width`, `--charts-panel-width`).
+- Chart card heights: `useAnalysisPanelSplitHeights(panelRef, ratios)` — measure the **panel** `clientHeight`, never the stack’s content height. Use `ChartCardShell` `bodyHeight`, not unbounded `fillHeight` flex.
+- At `max-width: 1200px`, generic optimizer CSS sets `#canvas-container { height: 50vh }` and `.stats-panel { max-height: 35vh }`. Analysis **must** keep overrides in `optimizer.css` under `body.analysis-app` so all three columns stay `height: 100%` / `max-height: none`.
+
+## Dome mesh
+
+- Equal-area **icosphere** triangles (`buildSolidCells` in `cubeAnalysisEngine.ts`, `DOME_ICOSPHERE_SUBDIVISIONS` in constants).
+- Wind scoring uses rim fence + upper-hemisphere lid model (`solidWindFactor`); see `DEFAULT_DOME_WIND_SHELTER` in `cubeAnalysisConstants.ts`.
+- **Both** mode: `combineSolidImpacts(solarImpact, windImpact)` — not joint UTCI only. Orange = close helps; blue = open helps.
+- No grey dome wireframe in `DomeViewport` (colored triangles only).
+- Sun blocks are smoothed across icosphere neighbors to avoid patchy solar-only display.

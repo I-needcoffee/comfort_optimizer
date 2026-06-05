@@ -1,0 +1,5 @@
+node_modules/
+dist/
+_climate-ref/
+.env
+.env.local
