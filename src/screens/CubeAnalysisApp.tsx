@@ -42,7 +42,8 @@ function formatLocation(meta: ParsedEPW['metadata']) {
 }
 
 export function CubeAnalysisApp() {
-  const bundle = useMemo(() => readWeatherBundle(), []);
+  const [bundle, setBundle] = useState<Awaited<ReturnType<typeof readWeatherBundle>>>(null);
+  const [bundleLoading, setBundleLoading] = useState(true);
   const [resolved, setResolved] = useState<ResolvedWeather | null>(null);
   const [resolvingWind, setResolvingWind] = useState(true);
   const weather = useMemo(
@@ -100,10 +101,22 @@ export function CubeAnalysisApp() {
   }, []);
 
   useEffect(() => {
-    if (!bundle) {
-      window.location.href = '/';
-      return;
-    }
+    let cancelled = false;
+    setBundleLoading(true);
+    readWeatherBundle().then(b => {
+      if (cancelled) return;
+      if (!b) {
+        window.location.href = '/';
+        return;
+      }
+      setBundle(b);
+      setBundleLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!bundle) return;
     let cancelled = false;
     setResolvingWind(true);
     (async () => {
@@ -148,7 +161,7 @@ export function CubeAnalysisApp() {
     if (result) recomputeDisplay(result, mode);
   }, [mode, result, recomputeDisplay]);
 
-  if (!bundle || !weather) return null;
+  if (bundleLoading || !bundle || !weather) return null;
 
   const meta = weather.metadata;
   const loc = formatLocation(meta);
@@ -242,11 +255,13 @@ export function CubeAnalysisApp() {
         </aside>
       </div>
 
-      {(resolvingWind || loading) && (
+      {(bundleLoading || resolvingWind || loading) && (
         <div id="loader" className="loading-overlay">
           <div className="spinner" />
           <div id="loader-text" className="loading-text">
-            {resolvingWind
+            {bundleLoading
+              ? 'Loading weather data…'
+              : resolvingWind
               ? 'Loading wind data for analysis…'
               : `Scoring ${domePatchCount} dome triangles… ${Math.round(progress * 100)}%`}
           </div>

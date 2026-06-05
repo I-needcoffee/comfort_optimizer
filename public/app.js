@@ -1,5 +1,6 @@
 ﻿import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { get } from 'idb-keyval';
 import {
   calcUTCI,
   estimateMeanRadiantTemp,
@@ -9,6 +10,7 @@ import {
 } from './utci.js';
 
 const WEATHER_STORAGE_KEY = 'comfort-optimizer-weather';
+const WEATHER_BUNDLE_KEY = 'comfort-optimizer-weather-bundle';
 const COMFORT_OCCUPIED_EVENT = 'comfort-occupied-time-update';
 
 function rowInOccupiedTime(row) {
@@ -3045,26 +3047,39 @@ function updateTimeFromSlider(val) {
   updateSolarPosition();
 }
 
+async function loadStoredWeatherObj() {
+  try {
+    const bundle = await get(WEATHER_BUNDLE_KEY);
+    if (bundle?.solar) return bundle.solar;
+    const solar = await get(WEATHER_STORAGE_KEY);
+    if (solar) return solar;
+    const raw = sessionStorage.getItem(WEATHER_STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+    return null;
+  } catch (err) {
+    console.error('Failed to load weather from storage:', err);
+    return null;
+  }
+}
+
 function startApp() {
   setupUIListeners();
   setUnitSystem(state.unitSystem);
   populateDaysSelector();
   updateDateFromSelectors();
 
-  const raw = sessionStorage.getItem(WEATHER_STORAGE_KEY);
-  if (!raw) {
-    window.location.href = '/';
-    return;
-  }
-
-  try {
-    const weatherObj = JSON.parse(raw);
-    loadWeatherData(weatherObj);
-  } catch (err) {
-    console.error('Failed to load weather from session storage:', err);
-    sessionStorage.removeItem(WEATHER_STORAGE_KEY);
-    window.location.href = '/';
-  }
+  void loadStoredWeatherObj().then(weatherObj => {
+    if (!weatherObj) {
+      window.location.href = '/';
+      return;
+    }
+    try {
+      loadWeatherData(weatherObj);
+    } catch (err) {
+      console.error('Failed to load weather:', err);
+      window.location.href = '/';
+    }
+  });
 }
 
 function bootOptimizer() {

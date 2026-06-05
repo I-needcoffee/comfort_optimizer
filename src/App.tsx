@@ -6,15 +6,14 @@ import { WindStationPickerModal } from './components/WindStationPickerModal';
 import { IemWindSetupModal } from './components/IemWindSetupModal';
 import type { ParsedEPW } from './lib/epwParser';
 import type { WeatherMapSelection } from './lib/weatherMapSelection';
-import type { WindSourceKind } from './lib/weatherBundle';
-import { writeWeatherBundle } from './lib/weatherBundle';
+import { writeWeatherBundle, type WindSourceKind } from './lib/weatherBundle';
 import { resolveAnalysisWeather } from './lib/resolveAnalysisWeather';
 import { useWindIemGlobalPrefs } from './lib/iem/globalWindIemPrefsStore';
 import type { IemWindStationSelection } from './lib/iem/windStationTypes';
 
 export type { UnitSystem } from './chartTypes';
 
-export const WEATHER_STORAGE_KEY = 'comfort-optimizer-weather';
+export { WEATHER_STORAGE_KEY } from './lib/weatherBundle';
 
 export default function App() {
   const [mapLibraryMode, setMapLibraryMode] = useState<'historical' | 'future'>('historical');
@@ -75,10 +74,15 @@ export default function App() {
         }
       }
 
-      writeWeatherBundle(bundle);
+      await writeWeatherBundle(bundle);
       window.location.href = '/analysis.html';
     } catch (e) {
-      setContinueError(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      if (/quota|storage/i.test(msg)) {
+        setContinueError('Weather file is too large for browser storage. Try a smaller file or reload and retry.');
+      } else {
+        setContinueError(msg || 'Could not save weather data.');
+      }
       setContinuing(false);
     }
   }, [mapSelection, windKind, alternateWindLabel, iemStation, iemYearStart, iemYearEnd]);

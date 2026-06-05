@@ -38,31 +38,7 @@ const UTCI_SHADED_VARIABLE: EPWVariable = {
   fixedMax: 45,
 };
 
-const WEATHER_STORAGE_KEY = 'comfort-optimizer-weather';
-
-function reviveWeather(raw: ParsedEPW): ParsedEPW {
-  const data = raw.data.map(row => {
-    const month = row.month as number;
-    const day = row.day as number;
-    const hour = row.hour as number;
-    const date =
-      row.date instanceof Date && !Number.isNaN(row.date.getTime())
-        ? row.date
-        : new Date(2026, month - 1, day, hour, 0, 0);
-    return { ...row, date };
-  });
-  return { ...raw, data };
-}
-
-function readStoredWeather(): ParsedEPW | null {
-  try {
-    const raw = sessionStorage.getItem(WEATHER_STORAGE_KEY);
-    if (!raw) return null;
-    return reviveWeather(JSON.parse(raw) as ParsedEPW);
-  } catch {
-    return null;
-  }
-}
+import { readStoredSolarWeather } from './lib/weatherBundle';
 
 function occupiedDetailToFilter(detail: {
   startMonth: number;
@@ -80,7 +56,8 @@ function occupiedDetailToFilter(detail: {
 }
 
 export function OptimizerSidePanel() {
-  const [weather, setWeather] = useState<ParsedEPW | null>(() => readStoredWeather());
+  const [weather, setWeather] = useState<ParsedEPW | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(true);
   const [shadingRevision, setShadingRevision] = useState(0);
   const [chartFilter, setChartFilter] = useState<GlobalFilterState>(() => ({
     ...DEFAULT_GLOBAL_FILTER,
@@ -143,7 +120,20 @@ export function OptimizerSidePanel() {
   }, []);
 
   useEffect(() => {
-    const onWeather = () => setWeather(readStoredWeather());
+    let cancelled = false;
+    readStoredSolarWeather().then(w => {
+      if (cancelled) return;
+      setWeather(w);
+      setWeatherLoading(false);
+      if (!w) window.location.href = '/';
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const onWeather = () => {
+      void readStoredSolarWeather().then(setWeather);
+    };
     window.addEventListener('comfort-weather-loaded', onWeather);
     return () => window.removeEventListener('comfort-weather-loaded', onWeather);
   }, []);
@@ -167,7 +157,7 @@ export function OptimizerSidePanel() {
 
   const variables = chartVariables;
 
-  if (!weather) {
+  if (weatherLoading || !weather) {
     return (
       <div className="rounded-xl border border-gray-200 bg-white/90 p-4 text-sm text-gray-500">
         Weather data loading…
